@@ -6,6 +6,13 @@ Predictive flood intelligence and citizen coordination for Gurugram. SustainX 20
 
 A static website: no backend, no build step. It loads a small trained model (`data/model.json`) and runs it in the browser.
 
+**What's new in v0.5 (bold redesign)**
+- **3D flood scene in the hero:** a city drawn in plain WebGL (no libraries). Drag the rain or press "Play a storm" and the water rises with the model's expected flooding; the 69 dots are the tracked locations coloured by predicted risk. The scene is illustrative, not a map. Falls back to a simple skyline if WebGL is unavailable.
+- **Start here:** three paths (resident, city officer, reviewer) and an "Is my area at risk?" lookup that answers in plain words.
+- **Editorial look:** oversized type, numbered sections (001-007), line-by-line reveals, a counter loading screen, a full-screen numbered menu on phones.
+- **Evidence in plain words:** three headline numbers above the detailed accordions.
+- New file: `assets/fx.js` (3D scene and motion). Commit it with the others.
+
 **What's new in v0.3 (polish + differentiators)**
 - **Crew planner:** set how many pumps and inspection crews you have; it allocates them by predicted risk and shows the share of expected flooding covered versus sending them at random.
 - **Printable duty-officer brief:** one click builds a clean A4 page (top locations, actions, resource plan, override count, status warning, signature lines) and opens the print dialog (Save as PDF works).

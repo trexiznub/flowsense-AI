@@ -14,7 +14,8 @@ document.documentElement.classList.remove('no-js');
 
 let M, LOCS = [], LOC = {}, REPLAY = {}, EVENTS = [], COORDS = {}, SRC = [];
 const S = { rain: 100, replay: '', live: null, liveOn: false, showAll: false, q: '', type: 'all',
-  places: [], dep: 9, ret: 18, peak: 17, lang: 'en' };
+  places: [], dep: 9, ret: 18, peak: 17, lang: 'en', look: '' };
+let SCENE = null, storm = null;
 
 /* ---------- helpers ---------- */
 let toastT, armReveal = () => {};
@@ -58,6 +59,7 @@ function setRain(v, keepLive) {
   if (!keepLive) { S.liveOn = false; const lp = $('#livePill'); if (lp) lp.dataset.msg = ''; }
   const sl = $('#rainSlider'); sl.value = S.rain; fillRange(sl);
   $('#rainValue').textContent = S.rain;
+  const hs = $('#hudSlider'); if (hs) { hs.value = S.rain; fillRange(hs); $('#hudRain').textContent = S.rain; }
   $$('.presets button[data-mm]').forEach((b) => b.classList.toggle('on', +b.dataset.mm === S.rain && !S.replay));
 }
 function renderGauge(rows) {
@@ -154,8 +156,43 @@ function render() {
   renderGauge(rows); renderWaffle(rows); renderActions(rows); renderPlanner(rows); renderList(rows); moveScatter(); renderReplayRow();
   const lp = $('#livePill');
   lp.hidden = !lp.dataset.msg; lp.textContent = lp.dataset.msg || '';
-  renderPlan(); syncUrl();
+  renderPlan(); renderHud(); renderLookup(); syncUrl();
 }
+function renderHud() {
+  if (!M) return;
+  const ps = LOCS.map((l) => prob(l, S.rain)), exp = ps.reduce((a, b) => a + b, 0);
+  $('#hudExp').textContent = Math.round(exp); $('#hudN').textContent = LOCS.length;
+  if (SCENE) SCENE.set({ share: exp / LOCS.length, rain: S.rain, cls: ps.map((p) => CLS.indexOf(klass(p))), info: LOCS.map((l, i) => ({ name: l.name, pct: Math.round(ps[i] * 100), cls: klass(ps[i]) })) });
+}
+function renderLookup() {
+  const box = $('#lookRes'), l = LOC[S.look];
+  if (!l) { box.innerHTML = '<div class="look-empty">Type a place name, tap a suggestion, or click a dot in the 3D scene above. You&rsquo;ll get the predicted risk in plain words.</div>'; return; }
+  const p = prob(l, S.rain), c = klass(p), pct = Math.round(p * 100), a = action(c, l.type)[0];
+  const hist = l.pos ? `In our records it was reported flooded in ${l.pos} of ${l.obs} past events.` : 'It has no flood reports in the events we could use.';
+  box.innerHTML = `<div class="look k-${c}"><div class="look-top"><div><small class="mono">${esc(TYPE_LABEL[l.type] || l.type)}</small><b>${esc(l.name)}</b></div><div class="look-p"><strong>${pct}%</strong><span class="chip ${c}">${c}</span></div></div>
+    <p>At <b>${S.rain} mm</b> of rain, the model gives this place a <b>${pct}%</b> chance of waterlogging. ${hist}</p>
+    <p class="hint">What the city would do: ${esc(a)}</p>
+    <div class="btn-row"><button class="pill sm" data-addplan="${l.id}">Add to my commute plan</button><a class="pill ghost sm" href="#console">Change the rain</a></div>
+    <p class="hint">A prediction, not a confirmed report. Prototype: not for safety decisions.</p></div>`;
+}
+function setLook(id, scroll) {
+  if (!LOC[id]) return; S.look = id; $('#lookIn').value = LOC[id].name; renderLookup();
+  if (scroll) $('#lookup').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+}
+function playStorm() {
+  const btn = $('#btnStorm'), end = (v) => { cancelAnimationFrame(storm.raf); storm = null; btn.classList.remove('on'); $('#stormLab').textContent = 'Play a storm'; $('#stormIcon').setAttribute('href', '#i-play'); setRain(v); render(); };
+  if (storm) return end(storm.start);
+  const start = S.rain, t0 = performance.now(), ease = (k) => k * k * (3 - 2 * k); let lastFull = 0;
+  S.replay = ''; storm = { start, raf: 0 }; btn.classList.add('on'); $('#stormLab').textContent = 'Stop'; $('#stormIcon').setAttribute('href', '#i-pause');
+  (function step(t) {
+    if (!storm) return; const el = (t - t0) / 1000; let v;
+    if (el < 0.9) v = start * (1 - ease(el / 0.9)); else if (el < 7.9) v = 180 * ease((el - 0.9) / 7); else if (el < 9.1) v = 180;
+    else if (el < 11) v = 180 + (start - 180) * ease((el - 9.1) / 1.9); else return end(start);
+    setRain(v); renderHud(); if (t - lastFull > 350) { lastFull = t; render(); }
+    storm.raf = requestAnimationFrame(step);
+  })(t0);
+}
+
 function renderReplayRow() {
   const el = $('#replayRow');
   el.innerHTML = '<small>Replay a past event</small>' + EVENTS.filter((e) => REPLAY[e.id]).map((e) => `<button class="rc${S.replay === e.id ? ' on' : ''}" data-ev="${e.id}">${fmtDate(e.date)}${e.rain_mm ? ' · ' + e.rain_mm + ' mm' : ''}</button>`).join('') + (S.replay ? '<button class="rc" data-ev="">Back to slider</button>' : '');
@@ -373,6 +410,8 @@ function renderBacktest() {
   $('#btTable').innerHTML = '<thead><tr><th>Event</th><th>Rain</th><th>Reported</th><th>Top-k</th><th>AUC</th></tr></thead><tbody>' +
     pe.map((r) => `<tr><td>${fmtDate(r.date)}</td><td>${r.rain_mm ? r.rain_mm + ' mm' : 'n/s'}</td><td>${r.n_reported}</td><td>${Math.round(r.precision_at_k_model * 100)}%</td><td>${r.auc_model.toFixed(2)}</td></tr>`).join('') +
     `</tbody><tfoot><tr><td colspan="3"><b>Mean</b></td><td><b>${Math.round(m.precision_at_k_model * 100)}%</b></td><td><b>${m.auc_model.toFixed(2)}</b></td></tr></tfoot>`;
+  $('#pw1').textContent = m.auc_model.toFixed(2); $('#pw2').textContent = Math.round(m.precision_at_k_model * 100) + '%';
+  $('#pw2t').textContent = `of the model's top picks really flooded, against ${Math.round(m.precision_at_k_random * 100)}% for random picks.`;
   const W = 520, H = 260, pl = 36, pb = 40, pt = 30, bw = (W - pl - 10) / pe.length;
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-k precision of the model versus random picks, per event">`;
   [0, .25, .5, .75, 1].forEach((v) => { const y = H - pb - v * (H - pb - pt); svg += `<line x1="${pl}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--mut)">${Math.round(v * 100)}%</text>`; });
@@ -412,7 +451,7 @@ function heroScene() {
     b += `<rect x="${x}" y="${600 - h}" width="${w}" height="${h}" fill="#0a1d38" stroke="#12315c"/>`;
     for (let i = 0; i < wins; i++) for (let j = 0; j < Math.floor(w / 18); j++) if (rnd() > .62) b += `<rect class="win" x="${x + 8 + j * 18}" y="${600 - h + 10 + i * 26}" width="8" height="11" rx="2" fill="#fcd581" opacity=".8" style="animation-delay:${-rnd() * 5}s"/>`;
     x += w + 6; }
-  $('#heroScene').innerHTML = `<svg viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".55"/><stop offset="1" stop-color="#2563eb" stop-opacity=".85"/></linearGradient></defs>
+  if (document.documentElement.classList.contains('no-gl')) $('#heroScene').innerHTML = `<svg viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".55"/><stop offset="1" stop-color="#2563eb" stop-opacity=".85"/></linearGradient></defs>
     <g>${b}</g><g>${rain}</g>
     <path class="wave1" d="M-60 520q90-26 180 0t180 0 180 0 180 0 180 0 180 0 180 0 180 0 180 0V620H-60z" fill="url(#gw)" opacity=".6"/>
     <path class="wave2" d="M-60 548q90-22 180 0t180 0 180 0 180 0 180 0 180 0 180 0 180 0 180 0V620H-60z" fill="url(#gw)"/></svg>`;
@@ -420,24 +459,11 @@ function heroScene() {
     dr += `<line class="rain-l" x1="${x}" y1="${-Math.random() * 60}" x2="${x - 4}" y2="${-Math.random() * 60 + 20}" style="animation-duration:${d}s;animation-delay:${-Math.random() * 2}s;stroke:rgba(80,140,200,.55)"/>`; }
   $('#drainRain').innerHTML = dr;
 }
-function floats(rows) {
-  const t = rows[0];
-  $('#fl1').innerHTML = `<b>${esc(t.loc.name)}</b><span>${t.cls} · ${Math.round(t.p * 100)}% at 110 mm</span>`;
-  $('#fl2').innerHTML = '<b>24 h ahead</b><span>Drain inspections scheduled</span>';
-  $('#fl3').innerHTML = '<b>SMS sent</b><span>Predicted, not yet confirmed</span>';
-  setTimeout(() => $$('.float').forEach((f) => f.classList.add('show')), 200);
-}
-const HOW = [
-  ['Predict', 'Rainfall forecasts and road type become a flood probability for every tracked location, 24 to 48 hours ahead.', 'Logistic model · explainable inputs'],
-  ['Map', 'Water flows downhill. Locations are ranked together so a blocked drain upstream is seen with the roads it floods downstream.', 'Terrain features are next on the roadmap'],
-  ['Act', 'Each high-risk spot gets a plain-language action: inspect, desilt, stage a pump. Closures wait for traffic-police approval.', 'Human approval for every closure'],
-  ['Notify', 'Residents get a short SMS in English or Hindi, labelled predicted, with when to travel and what to avoid.', 'SMS and IVR reach people without smartphones']];
 let howI = 0, howAuto = true, howTimer;
 function setHow(i, user) {
   if (user) { howAuto = false; clearInterval(howTimer); }
-  howI = i; $$('.tabs button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
+  howI = i; $$('.move').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
   $$('#howScene .sc').forEach((s, k) => s.classList.toggle('on', k === i));
-  const h = HOW[i]; $('#howCopy').innerHTML = `<h3>${h[0]}</h3><p>${h[1]}</p><span class="meta">${h[2]}</span>`;
 }
 
 /* ---------- init ---------- */
@@ -452,7 +478,7 @@ function bindUI() {
   const nav = $('#nav'), onScroll = () => nav.classList.toggle('scrolled', scrollY > 30); onScroll(); addEventListener('scroll', onScroll, { passive: true });
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
     $$('[data-count]', e.target).forEach((c) => countTo(c, +c.dataset.count, (v) => (c.dataset.prefix || '') + Math.round(v) + (c.dataset.suffix || ''), 1600)); }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
-  armReveal = () => $$('.rv, .scene-card').forEach((el) => io.observe(el));
+  armReveal = () => $$('.rv, .scene-card, .split').forEach((el) => io.observe(el));
   const prog = $('#prog'); addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; }, { passive: true });
   const links = $$('.links a'), box = $('.links'), ind = document.createElement('span'); ind.className = 'ind'; box.prepend(ind);
   const moveInd = () => { const a = links.find((x) => x.classList.contains('on')); if (!a) { ind.style.opacity = 0; box.scrollTo({ left: 0, behavior: 'smooth' }); return; }
@@ -464,8 +490,27 @@ function bindUI() {
   let rzT, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!M || Math.abs(innerWidth - lastW) < 30) return; lastW = innerWidth; renderScatter(); moveScatter(); renderPlan(); }, 220); });
   ['nPumps', 'nCrews'].forEach((id) => $('#' + id).addEventListener('input', () => renderPlanner(currentRows())));
   $('#btnBrief').addEventListener('click', openBrief);
+  // menu
+  const R = document.documentElement, mb = $('#menuBtn'), menu = $('#menu');
+  const setMenu = (on) => { R.classList.toggle('menu-open', on); mb.setAttribute('aria-expanded', on); menu.setAttribute('aria-hidden', !on); mb.firstElementChild.textContent = on ? 'Close' : 'Menu'; };
+  mb.addEventListener('click', () => setMenu(!R.classList.contains('menu-open')));
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  addEventListener('resize', () => { if (innerWidth > 1140) setMenu(false); });
+  // hero rain + storm
+  $('#hudSlider').addEventListener('input', (e) => { if (storm) playStorm(); S.replay = ''; setRain(+e.target.value); render(); });
+  $('#btnStorm').addEventListener('click', playStorm);
+  document.addEventListener('fs:pick', (e) => { const l = LOCS[e.detail]; if (l) setLook(l.id, true); });
+  // lookup
+  const li = $('#lookIn'), find = (q, loose) => { q = q.trim().toLowerCase(); if (!q) return null; return LOCS.find((l) => l.name.toLowerCase() === q) || (loose ? LOCS.find((l) => l.name.toLowerCase().includes(q)) : null); };
+  li.addEventListener('input', () => { const l = find(li.value, false); if (l) setLook(l.id); });
+  li.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = find(li.value, true); if (l) setLook(l.id); else toast('No tracked location matches that name'); });
+  li.addEventListener('change', () => { const l = find(li.value, true); if (l) setLook(l.id); });
+  $('#lookQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) setLook(b.dataset.look); });
+  $('#lookRes').addEventListener('click', (e) => { const b = e.target.closest('[data-addplan]'); if (!b) return; const id = b.dataset.addplan;
+    if (!S.places.includes(id)) { if (S.places.length >= 3) S.places.pop(); S.places.push(id); } render(); toast('Added to your commute plan'); $('#plan').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); });
   // how
-  $$('.tabs button').forEach((b) => b.addEventListener('click', () => setHow(+b.dataset.i, true)));
+  $$('.move').forEach((b) => b.addEventListener('click', () => setHow(+b.dataset.i, true)));
   howTimer = setInterval(() => { if (howAuto && !REDUCED) setHow((howI + 1) % 4); }, 5500); setHow(0);
   // console
   $('#rainSlider').addEventListener('input', (e) => { S.replay = ''; setRain(+e.target.value); render(); });
@@ -509,36 +554,41 @@ function bindUI() {
 }
 function parseCSV(t) { const [h, ...r] = t.trim().split(/\r?\n/); const k = h.split(','); return r.map((l) => { const v = l.split(','); const o = {}; k.forEach((c, i) => (o[c] = i === k.length - 1 ? v.slice(i).join(',') : v[i])); return o; }); }
 
-/* loader: minimum display time, fonts (max 2.5 s) and the model must all be ready, then the rain curtain falls */
+/* loader: counts up while the model loads, then lifts away */
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-function loaderRain() {
-  const L = $('#loader'); if (!L) return;
-  const s = L.querySelector('.l-strips'); let h = '', n = Math.max(10, Math.min(24, Math.round(innerWidth / 70)));
-  for (let k = 0; k < n; k++) h += '<i></i>'; s.innerHTML = h;
-  let r = ''; for (let k = 0; k < 36; k++) r += `<b style="left:${Math.random() * 100}%;animation-duration:${0.7 + Math.random() * 0.8}s;animation-delay:${-Math.random() * 2}s;height:${30 + Math.random() * 50}px"></b>`;
-  L.querySelector('.l-rain').innerHTML = r;
+const LD = { v: 0, from: 0, target: 88, t0: 0, dur: 1400, raf: 0, done: null };
+function loaderGo(target, dur) { LD.from = LD.v; LD.target = target; LD.dur = dur; LD.t0 = performance.now(); cancelAnimationFrame(LD.raf); loaderTick(); }
+function loaderTick() {
+  const n = $('#lNum'), f = $('#lFill'); if (!n) return;
+  const k = Math.min(1, (performance.now() - LD.t0) / LD.dur); LD.v = LD.from + (LD.target - LD.from) * (1 - Math.pow(1 - k, 2));
+  n.textContent = String(Math.round(LD.v)).padStart(3, '0'); f.style.height = LD.v * 0.62 + '%';
+  if (k >= 1) { if (LD.target >= 100 && LD.done) LD.done(); return; }
+  LD.raf = requestAnimationFrame(loaderTick);
 }
 function exitLoader() {
-  const L = $('#loader'); if (!L) { armReveal(); return; }
-  const strips = [...L.querySelectorAll('.l-strips i')];
-  strips.forEach((el) => { el.style.transitionDelay = (Math.random() * 0.55).toFixed(2) + 's'; });
-  L.querySelector('.l-bar i').style.width = '100%';
-  setTimeout(() => { L.classList.add('out'); setTimeout(armReveal, 450); }, 250);
-  setTimeout(() => { L.classList.add('gone'); document.documentElement.classList.remove('loading'); }, REDUCED ? 700 : 2100);
+  const L = $('#loader'), go = () => { if (SCENE) SCENE.start(); armReveal(); };
+  if (!L) { document.documentElement.classList.remove('loading'); return go(); }
+  LD.done = () => { setTimeout(() => { L.classList.add('out'); document.documentElement.classList.remove('loading'); setTimeout(go, REDUCED ? 0 : 420); setTimeout(() => L.classList.add('gone'), 1300); }, 180); };
+  loaderGo(100, REDUCED ? 1 : 450);
 }
 async function init() {
-  loaderRain();
   let seen = false; try { seen = sessionStorage.getItem('fs_seen') === '1'; sessionStorage.setItem('fs_seen', '1'); } catch (e) { /* ignore */ }
-  const minT = wait(REDUCED ? 300 : seen ? 700 : 1700), fonts = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), wait(2500)]);
+  if (seen) LD.v = 40; loaderGo(88, seen ? 500 : 1400);
+  const minT = wait(REDUCED ? 200 : seen ? 600 : 1500), fonts = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), wait(2500)]);
   try { await run(); } catch (e) { console.error(e); stale('Something failed while starting: ' + e.message); }
   await Promise.all([minT, fonts]); exitLoader();
+  setTimeout(() => { const L = $('#loader'); if (L && !L.classList.contains('out') && LD.done) { LD.v = 100; LD.done(); } }, 1500);
 }
 function stale(msg) {
   const c = $('#console .wrap') || document.body;
   c.insertAdjacentHTML('afterbegin', '<div class="callout"><b>' + esc(msg) + '</b></div>');
 }
 async function run() {
+  const FXL = window.FX || null;
+  try { SCENE = FXL ? FXL.initScene($('#scene'), $('#sceneTip')) : null; } catch (e) { console.warn(e); SCENE = null; }
+  if (!SCENE) document.documentElement.classList.add('no-gl'); else FXL.scene = SCENE;
   heroScene();
+  try { if (FXL) FXL.motion(); } catch (e) { console.warn(e); }
   try { bindUI(); } catch (e) { console.error(e); stale('The page script and index.html are out of sync (' + e.message + '). Re-copy every file from the latest version, then hard-refresh.'); }
   try {
     M = await (await fetch('data/model.json')).json();
@@ -552,9 +602,11 @@ async function run() {
   $('.presets').insertAdjacentHTML('beforeend', '<button id="btnLive" class="live" type="button">Use live forecast</button>');
   const sub = LOCS.find((l) => l.name === 'Subhash Chowk');
   S.places = [sub, ...[...LOCS].sort((a, b) => b.pos - a.pos)].filter(Boolean).filter((l, i, a) => a.indexOf(l) === i).slice(0, 2).map((l) => l.id);
+  if (SCENE) SCENE.setMarkers(LOCS.map((l) => ART.has(l.type)));
+  $('#lookList').innerHTML = [...LOCS].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `<option value="${esc(l.name)}">`).join('');
+  $('#lookQuick').innerHTML = [...LOCS].sort((a, b) => b.pos - a.pos).slice(0, 5).map((l) => `<button class="rc" data-look="${l.id}">${esc(l.name)}</button>`).join('');
   loadFromUrl();
   setRain(S.rain); renderScatter(); renderBacktest(); renderMethod(); renderLog(); buildSim(); paintSim(); render();
-  floats(currentRows().length ? LOCS.map((l) => ({ loc: l, p: prob(l, 110), cls: klass(prob(l, 110)) })).sort((a, b) => b.p - a.p || b.loc.pos - a.loc.pos) : []);
   if (location.hash) setTimeout(() => { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }, 50);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
