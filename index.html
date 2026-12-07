@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="no-js loading">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,14 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
-<div id="loader" role="status" aria-label="Loading FlowSense AI">
-  <div class="l-fill" id="lFill" aria-hidden="true"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30q150-30 300 0t300 0 300 0 300 0V60H0z"/></svg></div>
-  <div class="l-top"><span class="l-brand"><svg width="26" height="26"><use href="#i-logo"/></svg>FlowSense AI</span><span class="mono">Gurugram · 28.46&deg;N 77.03&deg;E</span></div>
-  <div class="l-bot"><div class="l-tag mono">Reading the forecast</div><div class="l-count"><span id="lNum">000</span><i>%</i></div></div>
-</div>
 <a class="skip" href="#start">Skip to the tools</a>
 
 <!-- icon sprite -->
@@ -89,9 +84,9 @@
     <p class="mono hero-eye rv">SustainX 2026 <i></i> Prototype <i></i> Gurugram</p>
     <div class="hero-main">
       <div class="hero-copy">
-        <h1 class="split" aria-label="Know before it floods.">Know before<br><span class="grad">it floods.</span></h1>
-        <p class="lede rv d2">FlowSense AI turns a rainfall forecast into a flood-risk plan for Gurugram. For the city, and for your day.</p>
-        <div class="cta rv d3"><a class="pill mag" href="#start">Start here<i><svg width="16" height="16"><use href="#i-arrow"/></svg></i></a><a class="pill ghost" href="#console">Open the console</a></div>
+        <h1 aria-label="Know before it floods.">Know before<br><span class="hl">it floods.</span></h1>
+        <p class="lede rv d2">FlowSense AI turns a rainfall forecast into a ranked list of Gurugram locations likely to flood, with an action for city crews and an alert for residents.</p>
+        <div class="cta rv d3"><a class="pill" href="#start">Start here<i><svg width="16" height="16"><use href="#i-arrow"/></svg></i></a><a class="pill ghost" href="#console">Open the console</a></div>
       </div>
       <div class="hud rv d3" id="hud">
         <div class="hud-top"><span class="mono">Drag the rain</span><button class="storm" id="btnStorm" type="button"><svg width="12" height="12"><use href="#i-play" id="stormIcon"/></svg><span id="stormLab">Play a storm</span></button></div>
@@ -106,14 +101,12 @@
   <div class="tip" id="sceneTip" hidden></div>
 </section>
 
-<div class="marq" aria-hidden="true"><div class="marq-track" id="marq"><span>Predict</span><span class="o">Map</span><span>Act</span><span class="o">Notify</span><span>Predict</span><span class="o">Map</span><span>Act</span><span class="o">Notify</span><span>Predict</span><span class="o">Map</span><span>Act</span><span class="o">Notify</span></div></div>
-
 <!-- START -->
 <section class="sec" id="start">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(001)<span>Start here</span></p>
-      <div><h2 class="split">Three ways in.<br><span class="soft">Pick yours.</span></h2></div>
+      <p class="idx mono">Start here</p>
+      <div><h2>Start with your role.</h2></div>
     </header>
     <div class="paths">
       <a class="path rv" href="#plan"><span class="mono">01 / Resident</span><svg width="30" height="30"><use href="#i-home"/></svg><h3>Plan my commute</h3><p>Pick your places and times. Get a leave-by suggestion and an alert you can share.</p><i class="go"><svg width="18" height="18"><use href="#i-arrow"/></svg></i></a>
@@ -137,9 +130,9 @@
 <section class="sec" id="problem">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(002)<span>The problem</span></p>
-      <div><h2 class="split">Gurugram doesn&rsquo;t lack warnings.<br><span class="soft">It lacks coordination.</span></h2>
-      <p class="sub rv">One blocked drain upstream floods roads downstream. Forecasts, crews and residents never see the same picture.</p></div>
+      <p class="idx mono">The problem</p>
+      <div><h2>Gurugram floods in the same places<br><span class="soft">every monsoon.</span></h2>
+      <p class="sub rv">Rain forecasts exist. But crews, traffic police and residents don&rsquo;t act on the same picture until roads are already under water, and one blocked drain upstream floods the roads below it.</p></div>
     </header>
     <div class="scene-card rv" id="drainCard">
       <svg id="drainScene" viewBox="0 0 960 380" role="img" aria-label="Cutaway of a street and its drainage pipe: a blocked drain at the left forces water to spread along the road and flood low points downstream.">
@@ -165,9 +158,9 @@
       <div class="tag t-c" style="left:84%;top:25%"><i class="d amb"></i>Downstream floods</div>
     </div>
     <div class="stats">
-      <div class="stat rv"><b data-count="159">0</b><span>waterlogging hotspots flagged by MCG ahead of monsoon 2026</span><small class="mono">The Tribune, Apr 2026</small></div>
-      <div class="stat rv d1"><b data-count="133" data-suffix=" mm">0</b><span>of rain in a single night in July 2025</span><small class="mono">District administration, via PTI</small></div>
-      <div class="stat rv d2"><b data-count="100" data-prefix=">" data-suffix=" mm">0</b><span>in just four hours on 1 September 2025</span><small class="mono">District Disaster Management Authority</small></div>
+      <div class="stat rv"><b>159</b><span>waterlogging hotspots flagged by MCG ahead of monsoon 2026</span><small class="mono">The Tribune, Apr 2026</small></div>
+      <div class="stat rv d1"><b>133<span class="u">mm</span></b><span>of rain in a single night in July 2025</span><small class="mono">District administration, via PTI</small></div>
+      <div class="stat rv d2"><b>&gt;100<span class="u">mm</span></b><span>in just four hours on 1 September 2025</span><small class="mono">District Disaster Management Authority</small></div>
     </div>
     <div class="lanes rv" id="compare">
       <div class="lane-row react"><div class="lane-h"><span class="mono">Today</span><b>Reactive</b></div><ol><li>Rain falls</li><li>Water rises</li><li>Residents find out by driving in</li><li>Crews respond</li></ol></div>
@@ -180,8 +173,8 @@
 <section class="sec dark" id="how">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(003)<span>How it works</span></p>
-      <div><h2 class="split">One forecast.<br><span class="grad">Four moves.</span></h2></div>
+      <p class="idx mono">How it works</p>
+      <div><h2>From forecast to action<br><span class="soft">in four steps.</span></h2></div>
     </header>
     <div class="how-stage">
       <div class="moves" role="tablist" aria-label="How FlowSense works">
@@ -230,9 +223,9 @@
 <section class="sec tint" id="console">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(004)<span>Risk console</span></p>
-      <div><h2 class="split">See the city&rsquo;s risk,<br><span class="soft">instantly.</span></h2>
-      <p class="sub rv">Drag the rain. Watch 69 locations respond.</p></div>
+      <p class="idx mono">Risk console</p>
+      <div><h2>Which locations<br><span class="soft">to act on first.</span></h2>
+      <p class="sub rv">Set the expected rainfall, or replay a past flood. All 69 tracked locations update.</p></div>
     </header>
     <div class="console rv">
       <div class="rain-head">
@@ -294,9 +287,9 @@
 <section class="sec" id="plan">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(005)<span>Plan My Day</span></p>
-      <div><h2 class="split">Your commute,<br><span class="grad">forecast.</span></h2>
-      <p class="sub rv">Tell us your route. We&rsquo;ll tell you when to go, and show you what the city does about it.</p></div>
+      <p class="idx mono">Plan My Day</p>
+      <div><h2>When to travel<br><span class="soft">on a rainy day.</span></h2>
+      <p class="sub rv">Pick the places on your route. FlowSense suggests when to leave, writes an alert you can share, and shows how an early warning changes the city&rsquo;s response.</p></div>
     </header>
     <div class="pmd">
       <div class="pmd-main">
@@ -371,9 +364,9 @@
 <section class="sec tint" id="trust">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(006)<span>Trust</span></p>
-      <div><h2 class="split">Built to be<br><span class="soft">trusted.</span></h2>
-      <p class="sub rv">Politically influenced allocation is the hardest risk. So every decision leaves a trail.</p></div>
+      <p class="idx mono">Trust</p>
+      <div><h2>Every decision<br><span class="soft">leaves a record.</span></h2>
+      <p class="sub rv">The biggest risk is pumps going where influence is, not where water is. So rankings are explainable, closures need sign-off, and every override is logged.</p></div>
     </header>
     <div class="trio">
       <div class="tcard rv"><span class="mono">01</span><svg width="30" height="30"><use href="#i-eye"/></svg><h3>Transparent ranking</h3><p>Risk comes from published inputs. No hidden weights.</p></div>
@@ -392,14 +385,14 @@
 <section class="sec" id="evidence">
   <div class="wrap">
     <header class="sec-head">
-      <p class="idx mono rv">(007)<span>Evidence</span></p>
-      <div><h2 class="split">Under<br><span class="soft">the hood.</span></h2>
-      <p class="sub rv"><b>Honest status:</b> model v0.1, trained on 8 news-reported events. It predicts how many locations flood well. Which ones is only modestly better than chance.</p></div>
+      <p class="idx mono">Evidence</p>
+      <div><h2>How good<br><span class="soft">is the model?</span></h2>
+      <p class="sub rv"><b>Honest status:</b> model v0.1, trained on 8 news-reported events. It is better than chance at choosing which places to check first, and it tends to over-estimate how many will flood.</p></div>
     </header>
     <div class="plain">
-      <div class="pw rv"><span class="mono">In plain words</span><b id="pw1">&ndash;</b><p>ranking score (AUC). 0.50 is a coin flip, 1.00 is perfect.</p></div>
-      <div class="pw rv d1"><span class="mono">In plain words</span><b id="pw2">&ndash;</b><p id="pw2t">of the model&rsquo;s top picks really flooded.</p></div>
-      <div class="pw rv d2"><span class="mono">In plain words</span><b>8</b><p>flood events it learned from. More events is the biggest improvement available.</p></div>
+      <div class="pw rv"><span class="mono">Ranking skill</span><b id="pw1">&ndash;</b><p>AUC, where 0.50 is a coin flip and 1.00 is perfect.</p></div>
+      <div class="pw rv d1"><span class="mono">Top-pick hit rate</span><b id="pw2">&ndash;</b><p id="pw2t">of the model&rsquo;s top picks really flooded.</p></div>
+      <div class="pw rv d2"><span class="mono">Training events</span><b>8</b><p>flood events it learned from. More events is the biggest improvement available.</p></div>
     </div>
     <div class="acc rv">
       <details><summary><span class="mono">A</span>How accurate is it?<svg width="18" height="18"><use href="#i-chev"/></svg></summary><div class="acc-in">
@@ -425,7 +418,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p class="foot-big split">Predict before it floods.<br><span class="soft">Act before it disrupts.</span></p>
+    <p class="foot-big">Flood risk, ranked<br><span class="soft">before the rain.</span></p>
     <div class="foot-row">
       <div class="foot-brand"><svg width="30" height="30"><use href="#i-logo"/></svg><div><b>FlowSense AI</b><span>SustainX 2026 prototype</span></div></div>
       <div class="foot-meta"><span class="mono">Team</span>Ujwal Raj K P &amp; Sameer Kumar<br>Symbiosis Institute of International Business, Pune</div>
@@ -452,7 +445,7 @@
   </form>
 </dialog>
 
-<script src="assets/fx.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/fx.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Network-first service worker: always tries fresh files, falls back to cache offline.
-const C = 'flowsense-v5';
+const C = 'flowsense-v6';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== C).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

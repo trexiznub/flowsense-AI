@@ -196,12 +196,13 @@ FX.initScene = function (canvas, tipEl) {
   }
 
   // sizing + camera
+  let Q = 1, qN = 0, qSum = 0; /* adaptive render scale: drops (never rises) on slow devices */
   let camR = 31; let cssW = 1, cssH = 1, VP = new Float32Array(16), cam = [0, 10, 30], dirty = true, mkY = 0.55;
   const FOV = 36 * Math.PI / 180;
   function resize() {
     const r = canvas.getBoundingClientRect(); cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2); let w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
-    const k = Math.sqrt(2.4e6 / (w * h)); if (k < 1) { w = Math.round(w * k); h = Math.round(h * k); }
+    const k = Math.min(1, Math.sqrt(2.4e6 / (w * h))) * Q; if (k < 1) { w = Math.round(w * k); h = Math.round(h * k); }
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } dirty = false;
   }
   function camera(t) {
@@ -216,7 +217,8 @@ FX.initScene = function (canvas, tipEl) {
 
   let raf = 0, visible = true, last = 0, time = 0, lost = false;
   function draw(now) {
-    const dt = Math.min(0.12, (now - last) / 1000 || 0.016); last = now; if (!REDUCED) time += dt;
+    const raw = (now - last) / 1000, dt = Math.min(0.12, raw || 0.016); last = now;
+    if (raw > 0 && raw < 0.25 && Q > 0.5) { qN++; if (qN > 30) { qSum += raw; if (qN >= 90) { if (qSum / 60 > 0.026) { Q = Math.max(0.5, Q * 0.78); dirty = true; } qN = 30; qSum = 0; } } } if (!REDUCED) time += dt;
     if (dirty) resize();
     st.level += (st.target - st.level) * Math.min(1, dt * 2.6); st.rain += (st.rainT - st.rain) * Math.min(1, dt * 3);
     if (st.started && st.grow < 1) st.grow = Math.min(1, st.grow + dt / 1.7);
@@ -329,8 +331,6 @@ function magnetic() {
   });
 }
 FX.motion = function () {
-  FX.split(); smoothWheel(); scrollFx(); magnetic();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => FX.split());
-  let t, w = innerWidth; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (Math.abs(innerWidth - w) > 20) { w = innerWidth; FX.split(); } }, 250); });
+  scrollFx();
 };
 })();
